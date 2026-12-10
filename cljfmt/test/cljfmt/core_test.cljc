@@ -2730,7 +2730,16 @@
           " #{:x   :a"
           "   :yyy :b})"]
          {:align-form-columns? true
-          :aligned-forms {'foobar #{0}}}))))
+          :aligned-forms {'foobar #{0}}})))
+  (testing "opening-line arguments keep their indentation column"
+    (let [opts {:align-form-columns? true
+                :extra-aligned-forms {'cond :all}}
+          expected ["(cond x         :a"
+                    "      longer :b)"]]
+      (is (reformats-to? ["(cond x :a"
+                          "  longer :b)"]
+                         expected opts))
+      (is (reformats-to? expected expected opts)))))
 
 (deftest test-align-form-columns-with-comments
   (testing "comments at end of bindings should not affect alignment"

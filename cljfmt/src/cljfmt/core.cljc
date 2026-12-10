@@ -749,11 +749,20 @@
 (defn- align-one-column
   [zloc col {:keys [blank-lines-separate-alignment?] :as opts}]
   (if-some [zloc (z/down zloc)]
-    (let [start-position-fn (if blank-lines-separate-alignment?
+    (let [keep-indent?      (and (::preserve-list-indent? opts)
+                                 (= col 1)
+                                 (#{:list :fn} (z/tag (z/up zloc))))
+          start-position-fn (if blank-lines-separate-alignment?
                               #(column-start-position % col opts)
                               (constantly
                                (column-start-position zloc col opts)))
-          edit-column-fn    #(pad-to-position % (start-position-fn %) opts)]
+          edit-column-fn    (fn [loc]
+                              ;; The opening line's first argument can anchor later lines.
+                              (if (and keep-indent?
+                                       (nil? (some-> loc z/left z/left))
+                                       (not (first-form-in-line? loc)))
+                                loc
+                                (pad-to-position loc (start-position-fn loc) opts)))]
       (z/up (edit-column zloc col edit-column-fn)))
     zloc))
 
@@ -788,6 +797,7 @@
         context  {:alias-map (:alias-map opts)
                   :refer-map (:refer-map opts)
                   :ns-name ns-name}
+        opts     (assoc opts ::preserve-list-indent? (:indentation? opts))
         aligned? #(matching-form? % aligned-forms context)]
     (transform form edit-all aligned? #(align-columns % opts))))
 
